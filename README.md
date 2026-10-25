@@ -263,7 +263,20 @@ Encounter state uses `PF2.Encounter.CharacterState`, and ability event listeners
 Native constants retain the `Pf2Tag` prefix. Category constants may use plural names while their serialized
 category segment is singular. Declarations and definitions must use the same exported symbol.
 
-`Config/DefaultGameplayTags.ini` retains redirects for projects with assets saved under the former names.
-Keep these redirects available while loading and resaving old content. A project can remove its own copied
-redirects after every package has been migrated and a fresh process has verified the saved values without redirects.
+### Upgrading existing projects
+
+1. Close Unreal and back up your content. Before loading old packages, merge only the plugin's
+   `+GameplayTagRedirects` entries into the project's `Config/DefaultGameplayTags.ini` under
+   `[/Script/GameplayTags.GameplayTagsSettings]`. Preserve project settings and remove obsolete copies of
+   OpenPF2 tag definitions from `Config/Tags`. The commandlet's `-RedirectConfig` supplies a comparison map
+   and does not install redirects.
+2. Update hard-coded names. Review queries using the former `Armor` root manually. Its children now span
+   `PF2.Equipped.Armor` and `PF2.Proficiency.Armor`. Keep the shared engine roots `GameplayCue` and
+   `TriggerTagCategory` intact.
+3. In UE 5.3, run `-run=PF2MigrateGameplayTags -Resave -Manifest=<files> -Report=<baseline> -RedirectConfig=<plugin-ini>`
+   with one absolute package filename per line. Check the report before continuing.
+4. Temporarily disable redirects in project settings and tag lists. In a fresh process use the same manifest
+   and migration map with `-NoRedirects -Baseline=<baseline> -Report=<audit>` in place of `-Resave -Report=<baseline>`.
+   Restore redirects if verification fails or if older assets still need to load. Keep unrelated project redirects.
+
 Author shared assets in UE 5.3 so they remain usable throughout the supported UE 5.3–5.8 range.
