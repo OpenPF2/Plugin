@@ -12,6 +12,11 @@ public class OpenPF2EditorSupport : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
+		if (Target.Version.MajorVersion == 5 && Target.Version.MinorVersion < 5)
+		{
+			PrivateDependencyModuleNames.Add("StructUtils");
+		}
+
 		PublicDependencyModuleNames.AddRange(
 			new[]
 			{
@@ -29,6 +34,8 @@ public class OpenPF2EditorSupport : ModuleRules
 				"DetailCustomizations",
 				"Engine",
 				"GraphEditor",
+				"GameplayTags",
+				"Json",
 				"Kismet",
 				"KismetCompiler",
 				"PropertyEditor",
