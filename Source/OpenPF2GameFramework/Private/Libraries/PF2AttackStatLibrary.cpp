@@ -54,7 +54,7 @@ EPF2DegreeOfSuccess UPF2AttackStatLibrary::CalculateAttackRoll(const int32      
 {
 	EPF2DegreeOfSuccess Result;
 	const int32         DiceRoll               = UPF2DiceLibrary::RollSum(RollCount, RollSize);
-	const bool          bIsNatural20           = (DiceRoll == RollSize);
+	const bool          bIsSingleD20           = (RollCount == 1) && (RollSize == 20);
 	float               WeaponProficiencyBonus = 0,
 	                    AttackRoll;
 
@@ -90,19 +90,22 @@ EPF2DegreeOfSuccess UPF2AttackStatLibrary::CalculateAttackRoll(const int32      
 	AttackRoll = DiceRoll + AttackAbilityModifier + WeaponProficiencyBonus + MultipleAttackPenalty;
 	Result     = DetermineDegreeOfSuccessForCheck(AttackRoll, TargetArmorClass);
 
-	// If you rolled a 20 on the die (a “natural 20”), your result is one degree of success better than it would be by
-	// numbers alone."
-	if (bIsNatural20 && (Result != EPF2DegreeOfSuccess::CriticalSuccess))
+	// Source: Pathfinder 2E Core Rulebook, Chapter 9, page 445, "Step 4: Determine the Degree of Success and Effect".
+	if (bIsSingleD20)
 	{
+		Result = AdjustForNaturalD20(DiceRoll, Result);
+	}
+	else if ((DiceRoll == RollSize) && (Result != EPF2DegreeOfSuccess::CriticalSuccess))
+	{
+		// Preserve the existing behavior for custom roll parameters outside the d20 rules.
 		Result = IncreaseDegreeOfSuccess(Result);
 	}
 
 	UE_LOG(
 		LogPf2Stats,
 		VeryVerbose,
-		TEXT("Attack Roll (%d%s) + Attack Ability Modifier (%f) + Weapon Proficiency Bonus (%f) + Multiple Attack Penalty (%f) = %f vs. AC %f: %s."),
+		TEXT("Attack Roll (%d) + Attack Ability Modifier (%f) + Weapon Proficiency Bonus (%f) + Multiple Attack Penalty (%f) = %f vs. AC %f: %s."),
 		DiceRoll,
-		bIsNatural20 ? TEXT(" [CRIT]") : TEXT(""),
 		AttackAbilityModifier,
 		WeaponProficiencyBonus,
 		MultipleAttackPenalty,
