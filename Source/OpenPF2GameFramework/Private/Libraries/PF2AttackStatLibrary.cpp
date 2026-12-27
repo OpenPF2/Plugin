@@ -1,4 +1,4 @@
-﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2023-2024, Guy Elsmore-Paddock. All Rights Reserved.
+﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2023-2026, Guy Elsmore-Paddock. All Rights Reserved.
 //
 // Content from Pathfinder 2nd Edition is licensed under the Open Game License (OGL) v1.0a, subject to the following:
 //   - Open Game License v 1.0a, Copyright 2000, Wizards of the Coast, Inc.
@@ -20,6 +20,29 @@
 
 #include "Utilities/PF2EnumUtilities.h"
 
+namespace
+{
+	/**
+	 * Adjusts the total-based degree by one step within the bounds of critical failure and critical success.
+	 *
+	 * Source: Pathfinder 2E Core Rulebook, Chapter 9, page 445, "Step 4: Determine the Degree of Success and Effect".
+	 */
+	EPF2DegreeOfSuccess AdjustForNaturalD20(const int32 DieRoll, const EPF2DegreeOfSuccess Result)
+	{
+		if ((DieRoll == 20) && (Result != EPF2DegreeOfSuccess::CriticalSuccess))
+		{
+			return UPF2AttackStatLibrary::IncreaseDegreeOfSuccess(Result);
+		}
+
+		if ((DieRoll == 1) && (Result != EPF2DegreeOfSuccess::CriticalFailure))
+		{
+			return UPF2AttackStatLibrary::DecreaseDegreeOfSuccess(Result);
+		}
+
+		return Result;
+	}
+}
+
 EPF2DegreeOfSuccess UPF2AttackStatLibrary::CalculateAttackRoll(const int32                  CharacterLevel,
                                                                const FGameplayTagContainer& CharacterTags,
                                                                const float                  AttackAbilityModifier,
@@ -31,7 +54,7 @@ EPF2DegreeOfSuccess UPF2AttackStatLibrary::CalculateAttackRoll(const int32      
 {
 	EPF2DegreeOfSuccess Result;
 	const int32         DiceRoll               = UPF2DiceLibrary::RollSum(RollCount, RollSize);
-	const bool          bIsNatural20           = (DiceRoll == RollSize);
+	const bool          bIsSingleD20           = (RollCount == 1) && (RollSize == 20);
 	float               WeaponProficiencyBonus = 0,
 	                    AttackRoll;
 
@@ -67,19 +90,22 @@ EPF2DegreeOfSuccess UPF2AttackStatLibrary::CalculateAttackRoll(const int32      
 	AttackRoll = DiceRoll + AttackAbilityModifier + WeaponProficiencyBonus + MultipleAttackPenalty;
 	Result     = DetermineDegreeOfSuccessForCheck(AttackRoll, TargetArmorClass);
 
-	// If you rolled a 20 on the die (a “natural 20”), your result is one degree of success better than it would be by
-	// numbers alone."
-	if (bIsNatural20 && (Result != EPF2DegreeOfSuccess::CriticalSuccess))
+	// Source: Pathfinder 2E Core Rulebook, Chapter 9, page 445, "Step 4: Determine the Degree of Success and Effect".
+	if (bIsSingleD20)
 	{
+		Result = AdjustForNaturalD20(DiceRoll, Result);
+	}
+	else if ((DiceRoll == RollSize) && (Result != EPF2DegreeOfSuccess::CriticalSuccess))
+	{
+		// Preserve the existing behavior for custom roll parameters outside the d20 rules.
 		Result = IncreaseDegreeOfSuccess(Result);
 	}
 
 	UE_LOG(
 		LogPf2Stats,
 		VeryVerbose,
-		TEXT("Attack Roll (%d%s) + Attack Ability Modifier (%f) + Weapon Proficiency Bonus (%f) + Multiple Attack Penalty (%f) = %f vs. AC %f: %s."),
+		TEXT("Attack Roll (%d) + Attack Ability Modifier (%f) + Weapon Proficiency Bonus (%f) + Multiple Attack Penalty (%f) = %f vs. AC %f: %s."),
 		DiceRoll,
-		bIsNatural20 ? TEXT(" [CRIT]") : TEXT(""),
 		AttackAbilityModifier,
 		WeaponProficiencyBonus,
 		MultipleAttackPenalty,
@@ -100,24 +126,12 @@ EPF2DegreeOfSuccess UPF2AttackStatLibrary::CalculateFlatCheck(const float Diffic
 
 EPF2DegreeOfSuccess UPF2AttackStatLibrary::CalculateFlatCheck(const float DifficultyClass, int32& DieRoll)
 {
-	EPF2DegreeOfSuccess Result;
-
 	DieRoll = UPF2DiceLibrary::RollSum(1, 20);
-	Result  = DetermineDegreeOfSuccessForCheck(DieRoll, DifficultyClass);
 
-	// "If you rolled a 20 on the die (a 'natural 20'), your result is one degree of success better than it would be by
-	// numbers alone. If you roll a 1 on the d20 (a 'natural 1'), your result is one degree worse. This means that a
-	// natural 20 usually results in a critical success and natural 1 usually results in a critical failure."
-	//
-	// Source: Pathfinder 2E Core Rulebook, Chapter 9, page 445, "Step 4: Determine the Degree of Success and Effect"
-	if ((DieRoll == 20) && (Result != EPF2DegreeOfSuccess::CriticalSuccess))
-	{
-		Result = IncreaseDegreeOfSuccess(Result);
-	}
-	else if ((DieRoll == 1) && (Result != EPF2DegreeOfSuccess::CriticalFailure))
-	{
-		Result = DecreaseDegreeOfSuccess(Result);
-	}
+	const EPF2DegreeOfSuccess Result = AdjustForNaturalD20(
+		DieRoll,
+		DetermineDegreeOfSuccessForCheck(DieRoll, DifficultyClass)
+	);
 
 	UE_LOG(
 		LogPf2Stats,

@@ -1,4 +1,4 @@
-﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2023-2024, Guy Elsmore-Paddock. All Rights Reserved.
+﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2023-2026, Guy Elsmore-Paddock. All Rights Reserved.
 //
 // Content from Pathfinder 2nd Edition is licensed under the Open Game License (OGL) v1.0a, subject to the following:
 //   - Open Game License v 1.0a, Copyright 2000, Wizards of the Coast, Inc.
@@ -252,12 +252,11 @@ UPF2RollWeaponAttackExecution::UPF2RollWeaponAttackExecution()
 	const FPF2SourceCharacterAttributeStatics& SourceCaptures = FPF2SourceCharacterAttributeStatics::GetInstance();
 	const FPF2TargetCharacterAttributeStatics& TargetCaptures = FPF2TargetCharacterAttributeStatics::GetInstance();
 
-	// Capture all ability score attributes, since attacks in OpenPF2 could theoretically be based on any ability score
-	// stat even though the Core Rulebook only anticipates attacks that use Strength (for regular melee attacks) or
-	// Dexterity (for ranged attacks and melee finesse attacks).
-	for (const FGameplayEffectAttributeCaptureDefinition* Capture : SourceCaptures.GetAllAbilityScoreCaptures())
+	// The weapon selects an ability at execution time. Both rolls read its modifier, not the raw score.
+	// Source: Pathfinder 2E Core Rulebook, Chapter 6, page 278, "Attack Rolls".
+	for (const auto Ability : TEnumRange<EPF2CharacterAbilityScoreType>())
 	{
-		this->RelevantAttributesToCapture.Add(*Capture);
+		this->RelevantAttributesToCapture.Add(*SourceCaptures.GetModifierCaptureByAbilityScoreType(Ability));
 	}
 
 	// Capture the multiple attack penalty, which grows with each additional attack taken during the same turn.
