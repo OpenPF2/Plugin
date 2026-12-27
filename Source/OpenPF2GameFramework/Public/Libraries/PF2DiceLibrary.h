@@ -29,6 +29,9 @@ UCLASS()
 class OPENPF2GAMEFRAMEWORK_API UPF2DiceLibrary final : public UBlueprintFunctionLibrary {
 	GENERATED_BODY()
 
+	// Restore the exact draw position after a test without adding a gameplay API to replace the stream.
+	friend class FPF2ScopedTestDice;
+
 protected:
 	// =================================================================================================================
 	// Protected Static Fields
