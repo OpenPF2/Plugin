@@ -20,6 +20,7 @@ If you only read one section, follow these rules:
 
 - Match Unreal Engine idioms first, then match the nearest equivalent OpenPF2 file.
 - Preserve the correct license header on every C++ file.
+- [Cite each rule](#citing-open-game-content) where the code uses it.
 - Keep headers lightweight and prefer forward declarations where possible.
 - Keep `Public/` for API surface and `Private/` for implementation details.
 - Preserve section banners, documentation style, and local formatting in edited files.
@@ -141,6 +142,41 @@ You may then reference yourself in the second line of the file, as follows:
 ```
 
 Your contributions must be licensed under either the MPL or OGL.
+
+#### Citing Open Game Content
+
+For each change that implements or uses Open Game Content, perform both checks in
+[LICENSE.txt, lines 45–54](LICENSE.txt#L45-L54), including in headers and tests.
+
+1. Check the top of **each affected file** for a notice identifying the Open Game License (OGL).
+   For a new rules file, follow the complete header in
+   [PF2AttackStatLibrary.cpp](Source/OpenPF2GameFramework/Private/Libraries/PF2AttackStatLibrary.cpp)
+   and update the project copyright year. Preserve third-party notices. If the file has only an MPL
+   header, resolve where the rule belongs with the maintainer before adding it.
+2. Check **each affected block** for a comment immediately above it giving the source name, printed
+   page number and section name. An excerpt is optional. Cite a separate rule at its own point of use.
+   Use the page printed in the book, which can differ from the PDF viewer's page counter.
+
+For example, find the die adjustment in `CalculateFlatCheck` in the file above. Check the OGL notice,
+then open the fourth printing to page 445. Step 4 raises the result one degree on a natural 20.
+Here is how to cite that part of the adjustment without quoting the book.
+
+```cpp
+// Source: Pathfinder Core Rulebook (Second Edition, fourth printing), page 445,
+// "Step 4: Determine the Degree of Success and Effect".
+if ((DieRoll == 20) && (Result != EPF2DegreeOfSuccess::CriticalSuccess))
+{
+	Result = IncreaseDegreeOfSuccess(Result);
+}
+```
+
+Try reviewing the same change with the two comment lines removed. The file still passes the header
+check. Request the missing citation above the adjustment, even if the PR description gives the page.
+Restore the comment and compare the rule with the branch again. In particular, a failure improves
+to a success, so code that always assigns critical success would still need correction.
+
+If the source or permission to use the material is unclear, flag it for review before including it.
+Keep setting-specific names and lore out of framework examples.
 
 ### File Structure
 
@@ -385,6 +421,8 @@ When adding tests for Blueprint-backed gameplay assets, follow existing helpers 
 Before opening a change, confirm that you:
 
 - Added the correct file header to any new source file.
+- Checked the OGL notice in every file that implements or uses Open Game Content.
+- Verified the [source name, printed page and section](#citing-open-game-content) above each affected block against the book.
 - Matched the module's existing naming and formatting.
 - Kept headers lean and moved implementation-only includes into `.cpp`.
 - Updated or added automation specs for new gameplay logic.
