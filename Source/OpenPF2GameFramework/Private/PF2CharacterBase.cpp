@@ -1,4 +1,4 @@
-// OpenPF2 Game Framework for Unreal Engine, Copyright 2021-2024, Guy Elsmore-Paddock. All Rights Reserved.
+// OpenPF2 Game Framework for Unreal Engine, Copyright 2021-2026, Guy Elsmore-Paddock. All Rights Reserved.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -18,6 +18,7 @@
 
 #include "Abilities/Attacks/PF2AttackAttributeSet.h"
 
+#include "Actors/Components/PF2AbilityGrantComponent.h"
 #include "Actors/Components/PF2OwnerTrackingComponent.h"
 
 #include "CharacterStats/AbilityBoosts/PF2GameplayAbilityTargetData_BoostAbility.h"
@@ -240,6 +241,7 @@ void APF2CharacterBase::InitializeOrRefreshAbilities()
 			this->ActivatePassiveGameplayEffects();
 			this->ApplyAbilityBoostSelections();
 			this->GrantAdditionalAbilities();
+			this->GrantComponentAbilities();
 
 			this->bAreAbilitiesInitialized = true;
 		}
@@ -559,6 +561,54 @@ void APF2CharacterBase::GrantAdditionalAbilities()
 
 			this->GrantedAdditionalAbilities.Add(Ability, SpecHandle);
 		}
+	}
+}
+
+void APF2CharacterBase::GrantComponentAbilities()
+{
+	if (!this->IsAuthorityForEffects() || !this->GrantedComponentAbilities.IsEmpty())
+	{
+		return;
+	}
+
+	TInlineComponentArray<UPF2AbilityGrantComponent*> Components(this);
+	TMap<FName, UPF2AbilityGrantComponent*>          Sources;
+
+	for (UPF2AbilityGrantComponent* Component : Components)
+	{
+		if (!Component->IsRegistered())
+		{
+			continue;
+		}
+
+		const FName SourceId = Component->SourceId;
+
+		if (SourceId.IsNone() || Sources.Contains(SourceId) || !Component->Ability ||
+		    Component->Ability->HasAnyClassFlags(CLASS_Abstract))
+		{
+			UE_LOG(
+				LogPf2Abilities,
+				Error,
+				TEXT("Invalid ability contribution on '%s' from '%s' (source '%s'). Expected a unique, non-empty ID and concrete ability."),
+				*this->GetName(),
+				*Component->GetName(),
+				*SourceId.ToString()
+			);
+			return;
+		}
+
+		Sources.Add(SourceId, Component);
+	}
+
+	// Registration order can differ between characters. Present the same grant order to GAS in either case.
+	Sources.KeySort(FNameLexicalLess());
+
+	UAbilitySystemComponent* Asc = this->GetAbilitySystemComponent();
+
+	for (const auto& Source : Sources)
+	{
+		FGameplayAbilitySpec Spec(Source.Value->Ability, this->GetCharacterLevel(), INDEX_NONE, Source.Value);
+		this->GrantedComponentAbilities.Add(Source.Key, Asc->GiveAbility(Spec));
 	}
 }
 

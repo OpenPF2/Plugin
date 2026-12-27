@@ -1,4 +1,4 @@
-// OpenPF2 Game Framework for Unreal Engine, Copyright 2021-2024, Guy Elsmore-Paddock. All Rights Reserved.
+// OpenPF2 Game Framework for Unreal Engine, Copyright 2021-2026, Guy Elsmore-Paddock. All Rights Reserved.
 //
 // Content from Pathfinder 2nd Edition is licensed under the Open Game License (OGL) v1.0a, subject to the following:
 //   - Open Game License v 1.0a, Copyright 2000, Wizards of the Coast, Inc.
@@ -368,6 +368,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly)
 	TMap<TSubclassOf<UGameplayAbility>, FGameplayAbilitySpecHandle> GrantedAdditionalAbilities;
 
+	/** Authority's grants keyed by contributor identity, independent of the additional abilities above. */
+	TMap<FName, FGameplayAbilitySpecHandle> GrantedComponentAbilities;
+
 public:
 	// =================================================================================================================
 	// Public Constructors
@@ -628,6 +631,9 @@ protected:
 	 * This method is idempotent. If the character has already been granted the abilities, this method has no effect.
 	 */
 	void GrantAdditionalAbilities();
+
+	/** Validates the registered ability sources as a group before granting any component abilities on authority. */
+	void GrantComponentAbilities();
 
 	// =================================================================================================================
 	// Protected Event Notifications
