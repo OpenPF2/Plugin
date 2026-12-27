@@ -118,3 +118,46 @@ Existing specs and assets identify places to investigate. Their presence gives n
 - **Project policy** (TURN, QUEUE, SIGHT, BIND). Real-time scheduling, automatic encounter entry
   and controls need project acceptance cases. Do not attribute those design decisions to the book.
   The relevant owners must document policy before claiming parity across control modes.
+
+## HUMANFEAT → Multitalented → dedication
+
+Start at **Multitalented** (Human feat 9, p. 58). Resolve its single granted choice under
+**Multiclass Archetypes** (p. 219). The table lists the Core candidates before filtering.
+Each source is the named class's **Dedication** entry. The source and rights rules above apply.
+The ancestry feat cap spec alone cannot verify these grants. All cases remain planned.
+
+1. Require access to the Human feat at its proper tier. Offer only level 2 multiclass dedications.
+2. Exclude the character's own class. A Human Barbarian cannot use this route to take ARCH.
+3. Check every listed ability at 14 or higher. Half-Elves waive only the ability score checks.
+4. For this choice, bypass the current archetype's requirement to take more feats before another
+   dedication. Keep other eligibility rules, including the same-class exclusion, and track the
+   new dedication's restrictions for subsequent ordinary choices.
+5. Resolve the chosen dedication's grants and replacement skills. Record their source so that
+   later retraining can revalidate dependent choices. Never grant the entire base class.
+
+**Owners.** 6A supplies Multitalented, 4B handles filtering and 6E tracks the additional class
+choices. ARCH belongs to 6B. Test each row at the threshold and again with each required score
+individually lowered to 13. Repeat with a Half-Elf and with a same-class character. For an eligible
+choice, check the following downstream effects in addition to eligibility.
+
+| ID | Dedication and page | Required scores | Grant or choice to verify | Related work |
+| --- | --- | --- | --- | --- |
+| MT-ALC | Alchemist 220 | INT | Train in bombs and Crafting, grant Alchemical Crafting, four additional level 1 formulas and daily reagents. | GENERAL, WPN, 5G |
+| MT-BAR | Barbarian 221 | STR, CON | Grant Athletics, class DC and Rage. Select an instinct and apply its anathema without the other instinct abilities. | ARCH, 2C |
+| MT-BRD | Bard 222 | CHA | Choose a muse, train Occultism and Performance and populate a two-cantrip occult repertoire. | SK, 5F |
+| MT-CHM | Champion 223 | STR, CHA | Choose a compatible deity and cause. Check code, alignment, armor training and deity skill. | META, ARM |
+| MT-CLR | Cleric 224 | WIS | Check deity restrictions, Religion and deity skill. Prepare two divine cantrips. | META, 5F |
+| MT-DRU | Druid 225 | WIS | Choose an order, apply restrictions and language, train Nature and the order skill and prepare two primal cantrips. | META, SK, 5F |
+| MT-FTR | Fighter 226 | STR, DEX | Train simple and martial weapons and class DC. Offer Acrobatics or Athletics with a fallback if both are trained. | WPN, SK |
+| MT-MNK | Monk 227 | STR, DEX | Check unarmed training, Powerful Fist (156), class DC and the Acrobatics or Athletics choice. | SK, ATK |
+| MT-RNG | Ranger 228 | DEX | Grant Survival or replacement training, class DC and Hunt Prey (168). | SK, SELECT |
+| MT-ROG | Rogue 229 | DEX | Resolve a skill feat, Stealth or Thievery and another skill. Check light armor and Surprise Attack (181). | GENERAL, SK, ARM |
+| MT-SOR | Sorcerer 230 | CHA | Choose a bloodline. Check its two skills, spell tradition and two-cantrip repertoire. | SK, 5F |
+| MT-WIZ | Wizard 231 | INT | Select a school and train Arcana. Enter four common arcane cantrips in a spellbook and prepare two. | SK, 5F |
+
+**Walkthrough.** Give a level 9 Human Barbarian STR 14, DEX 13 and an unfinished dedication
+restriction. MT-FTR still fails on Dexterity. At DEX 14 the character can take MT-FTR through
+Multitalented despite that restriction. At DEX 13 a Half-Elf Barbarian can do the same.
+Neither can take MT-BAR. Conversely, a qualifying Human Fighter can choose MT-BAR and must
+receive the instinct choice. Check that a second ordinary dedication attempt still respects
+the new restriction.
