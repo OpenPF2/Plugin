@@ -145,8 +145,9 @@ Your contributions must be licensed under either the MPL or OGL.
 
 #### Citing Open Game Content
 
-For each change that implements or uses Open Game Content, perform both checks in
+For C++ changes that implement or use Open Game Content, perform both checks in
 [LICENSE.txt, lines 45–54](LICENSE.txt#L45-L54), including in headers and tests.
+For Blueprint graphs, see [Citing Rules in Graph Comments](#citing-rules-in-graph-comments).
 
 1. Check the top of **each affected file** for a notice identifying the Open Game License (OGL).
    For a new rules file, follow the complete header in
@@ -398,6 +399,21 @@ Utility code in this repository is intentionally straightforward.
 - Preserve pin defaults and logical terminal connections during layout-only changes. Compile affected Blueprints,
   inspect their layout, and exercise the relevant behavior before accepting the result.
 
+### Citing Rules in Graph Comments
+
+When a Blueprint graph implements or uses Open Game Content, include an OGL notice in its own
+comment box. Put the rule citation in a separate **graph comment box around the nodes that use it**.
+Give the source name, printed page and section in the box. An excerpt is optional.
+
+For example, open [BP_MoPRS_Encounter](Content/OpenPF2/Optional/ModesOfPlay/Encounter/BP_MoPRS_Encounter.uasset)
+in Unreal Editor and find **Roll Initiative for Character**. The rounding logic has its own citation
+to the Pathfinder 2E Core Rulebook, page 444, "Rounding". Another box cites the sections on checks
+and Perception that explain the initiative calculation.
+
+Group citations when several sections explain the same calculation. Give unrelated rules their
+own boxes. When moving or splitting nodes, move or split the comments with them. Review the graph
+diff to confirm each citation still covers the intended nodes and include it in the same asset commit.
+
 ## Tests
 
 Tests are first-class code in this repository.
@@ -423,6 +439,7 @@ Before opening a change, confirm that you:
 - Added the correct file header to any new source file.
 - Checked the OGL notice in every file that implements or uses Open Game Content.
 - Verified the [source name, printed page and section](#citing-open-game-content) above each affected block against the book.
+- Checked the OGL notice and [citation boxes](#citing-rules-in-graph-comments) in each affected Blueprint graph.
 - Matched the module's existing naming and formatting.
 - Kept headers lean and moved implementation-only includes into `.cpp`.
 - Updated or added automation specs for new gameplay logic.
