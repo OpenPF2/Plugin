@@ -11,6 +11,11 @@ public class OpenPF2Tests : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.Add("UnrealEd");
+		}
+
 		PublicDependencyModuleNames.AddRange(
 			new[]
 			{
