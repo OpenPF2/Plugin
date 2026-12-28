@@ -5,21 +5,13 @@
 
 #pragma once
 
-#include <Commandlets/Commandlet.h>
+#include "PF2RenameGameplayTagsCommandlet.h"
 
 #include "PF2MigrateGameplayTagsCommandlet.generated.h"
 
-/**
- * Migrates tracked content to native gameplay tags and records values for a redirect-free reload audit.
- *
- * Supply Manifest and Report paths. Resave compiles and saves Blueprints; Baseline compares a previous report.
- */
+/** Compatibility entry point for existing migration scripts. */
 UCLASS()
-class UPF2MigrateGameplayTagsCommandlet final : public UCommandlet
+class UPF2MigrateGameplayTagsCommandlet final : public UPF2RenameGameplayTagsCommandlet
 {
 	GENERATED_BODY()
-
-public:
-	UPF2MigrateGameplayTagsCommandlet();
-	virtual int32 Main(const FString& Params) override;
 };
