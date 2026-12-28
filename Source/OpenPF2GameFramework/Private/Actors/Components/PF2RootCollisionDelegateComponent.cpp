@@ -512,8 +512,7 @@ bool UPF2RootCollisionDelegateComponent::ConvertSweptOverlapsToCurrentOverlaps(
 							// index in the overlap test, but this seems like a rare need.
 							return false;
 						}
-						else if ((Cast<USkeletalMeshComponent>(OtherPrimitive) != nullptr) ||
-						         (Cast<USkeletalMeshComponent>(this) != nullptr))
+						else if (Cast<USkeletalMeshComponent>(OtherPrimitive) != nullptr)
 						{
 							// SkeletalMeshComponent does not support this operation, and would return false in the test
 							// when an actual query could return true.
