@@ -17,6 +17,9 @@
 #include "CharacterStats/PF2TargetCharacterAttributeStatics.h"
 #include "CharacterStats/PF2TemlCalculation.h"
 
+#include "GameplayTags/Stats/Equipment.h"
+#include "GameplayTags/Stats/Proficiencies/Armor.h"
+
 #include "Libraries/PF2AbilitySystemLibrary.h"
 
 #include "Utilities/PF2GameplayAbilityUtilities.h"
@@ -72,9 +75,8 @@ FORCEINLINE float UPF2ArmorClassCalculation::GetDexterityModifier(const FGamepla
 
 float UPF2ArmorClassCalculation::CalculateArmorTypeProficiencyBonus(const FGameplayEffectSpec& Spec) const
 {
-	const FGameplayTagContainer* SourceTags                 = Spec.CapturedSourceTags.GetAggregatedTags();
-	const FString                ArmorType                  = DetermineArmorType(SourceTags),
-	                             ArmorTypeProficiencyPrefix = "Armor.Category." + ArmorType;
+	const FGameplayTagContainer* SourceTags = Spec.CapturedSourceTags.GetAggregatedTags();
+	const FGameplayTag ArmorTypeProficiencyPrefix = DetermineArmorType(SourceTags);
 
 	const float ProficiencyBonus = FPF2TemlCalculation(ArmorTypeProficiencyPrefix, Spec).GetValue();
 
@@ -82,32 +84,32 @@ float UPF2ArmorClassCalculation::CalculateArmorTypeProficiencyBonus(const FGamep
 		LogPf2Stats,
 		VeryVerbose,
 		TEXT("Calculated armor proficiency bonus ('%s'): %f"),
-		*(ArmorType),
+		*ArmorTypeProficiencyPrefix.ToString(),
 		ProficiencyBonus
 	);
 
 	return ProficiencyBonus;
 }
 
-FString UPF2ArmorClassCalculation::DetermineArmorType(const FGameplayTagContainer* SourceTags) const
+FGameplayTag UPF2ArmorClassCalculation::DetermineArmorType(const FGameplayTagContainer* SourceTags) const
 {
 	// Default to no armor.
-	FString ArmorType = "Unarmored";
+	FGameplayTag ArmorType = Pf2TagProficiencyArmorCategoryUnarmored;
 
 	// Bypass additional checks if the character has no armor equipped, to avoid checking every armor type.
-	if (PF2GameplayAbilityUtilities::HasTag(SourceTags, FName("Armor.Equipped")))
+	if (SourceTags->HasTag(Pf2TagEquippedArmor))
 	{
-		if (PF2GameplayAbilityUtilities::HasTag(SourceTags, FName("Armor.Equipped.Heavy")))
+		if (SourceTags->HasTag(Pf2TagEquippedArmorHeavy))
 		{
-			ArmorType = "Heavy";
+			ArmorType = Pf2TagProficiencyArmorCategoryHeavy;
 		}
-		else if (PF2GameplayAbilityUtilities::HasTag(SourceTags, FName("Armor.Equipped.Medium")))
+		else if (SourceTags->HasTag(Pf2TagEquippedArmorMedium))
 		{
-			ArmorType = "Medium";
+			ArmorType = Pf2TagProficiencyArmorCategoryMedium;
 		}
-		else if (PF2GameplayAbilityUtilities::HasTag(SourceTags, FName("Armor.Equipped.Light")))
+		else if (SourceTags->HasTag(Pf2TagEquippedArmorLight))
 		{
-			ArmorType = "Light";
+			ArmorType = Pf2TagProficiencyArmorCategoryLight;
 		}
 	}
 

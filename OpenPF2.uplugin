@@ -38,6 +38,11 @@
 	],
 	"Plugins": [
 		{
+			"Name": "StructUtils",
+			"Enabled": true,
+			"TargetAllowList": ["Editor"]
+		},
+		{
 			"Name": "EnhancedInput",
 			"Enabled": true
 		},

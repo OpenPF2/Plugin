@@ -1,4 +1,4 @@
-﻿# OpenPF2 for Unreal Engine
+# OpenPF2 for Unreal Engine
 
 <img src="./Logo.png#gh-light-mode-only" title="OpenPF2 Logo" alt="Tabletop made of four arrows pointing toward the center of the table, with the tagline 'Just add story.'" width="512">
 
@@ -200,9 +200,6 @@ For example, if a weapon has a range of 60 feet, then its range in OpenPF2 is
    });
    ```
 7. Compile your project.
-8. Copy the `Config/Tags/` folder from the plug-in into your project's `Config` folder.
-   _Even in UE 5.1+, this is still required. The engine
-   [does not automatically scan or package config files provided by plugins](https://docs.unrealengine.com/5.1/en-US/plugins-in-unreal-engine/#pluginsinprojects)._
 
 ## Licensing
 
@@ -254,3 +251,32 @@ Want to explore a custom license? Here are a few ways to get in touch with us:
 Paizo and Pathfinder are trademarks of Paizo Inc. Nothing in this project is
 officially sanctioned or endorsed by Paizo Publishing.
 </small>
+
+## Native gameplay tags
+
+OpenPF2 registers its gameplay tags in C++. Ordinary tags use the `PF2` root. Gameplay cues use
+`GameplayCue.PF2`, and ability trigger tags use `TriggerTagCategory.PF2`, preserving Unreal's editor filters.
+Proficiency tags belong under `PF2.Proficiency`; equipped armor belongs under `PF2.Equipped.Armor`.
+Encounter state uses `PF2.Encounter.CharacterState`, and ability event listeners use
+`PF2.GameplayAbility.WaitForEvent`.
+
+Native constants retain the `Pf2Tag` prefix. Category constants may use plural names while their serialized
+category segment is singular. Declarations and definitions must use the same exported symbol.
+
+### Upgrading existing projects
+
+1. Close Unreal and back up your content. Before loading old packages, merge only the plugin's
+   `+GameplayTagRedirects` entries into the project's `Config/DefaultGameplayTags.ini` under
+   `[/Script/GameplayTags.GameplayTagsSettings]`. Preserve project settings and remove obsolete copies of
+   OpenPF2 tag definitions from `Config/Tags`. The commandlet's `-RedirectConfig` supplies a comparison map
+   and does not install redirects.
+2. Update hard-coded names. Review queries using the former `Armor` root manually. Its children now span
+   `PF2.Equipped.Armor` and `PF2.Proficiency.Armor`. Keep the shared engine roots `GameplayCue` and
+   `TriggerTagCategory` intact.
+3. In UE 5.3, run `-run=PF2MigrateGameplayTags -Resave -Manifest=<files> -Report=<baseline> -RedirectConfig=<plugin-ini>`
+   with one absolute package filename per line. Check the report before continuing.
+4. Temporarily disable redirects in project settings and tag lists. In a fresh process use the same manifest
+   and migration map with `-NoRedirects -Baseline=<baseline> -Report=<audit>` in place of `-Resave -Report=<baseline>`.
+   Restore redirects if verification fails or if older assets still need to load. Keep unrelated project redirects.
+
+Author shared assets in UE 5.3 so they remain usable throughout the supported UE 5.3–5.8 range.
