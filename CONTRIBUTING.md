@@ -354,6 +354,7 @@ Utility code in this repository is intentionally straightforward.
 
 ## Blueprint Authoring
 
+- Author shared assets in UE 5.3 so older supported engines can still read them.
 - When authoring Blueprint graphs, use Blueprint Assist if installed for the project's engine and available in the editor.
 - Select and format only nodes added or changed by the task. Do not format the entire graph or expand formatting
   to unrelated connected nodes. Preserve unrelated node positions, comments, and authored comment groups.
@@ -366,6 +367,7 @@ Utility code in this repository is intentionally straightforward.
 
 Tests are first-class code in this repository.
 
+- Use the EnhancedUnrealSpecs revision pinned by Playground for automation flags compatible with UE 5.3 through 5.8.
 - Place new automation specs under `Source/OpenPF2Tests/Private/Tests`.
 - Use the existing shared base in `PF2SpecBase`.
 - Prefer the `BEGIN_DEFINE_PF_SPEC` and `END_DEFINE_PF_SPEC` macros for specs.
