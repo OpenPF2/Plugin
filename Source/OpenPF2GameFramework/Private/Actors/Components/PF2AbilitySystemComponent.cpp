@@ -1,9 +1,11 @@
-// OpenPF2 Game Framework for Unreal Engine, Copyright 2021-2024, Guy Elsmore-Paddock. All Rights Reserved.
+// OpenPF2 Game Framework for Unreal Engine, Copyright 2021-2026, Guy Elsmore-Paddock. All Rights Reserved.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #include "Actors/Components/PF2AbilitySystemComponent.h"
+
+#include <Misc/EngineVersionComparison.h>
 
 #include <UObject/ConstructorHelpers.h>
 
@@ -142,8 +144,12 @@ TArray<TScriptInterface<IPF2InteractableAbilityInterface>> UPF2AbilitySystemComp
 			{
 				const UGameplayAbility* Ability = AbilityIntf->ToGameplayAbility();
 
-				if ((bExactMatch && Ability->AbilityTags.HasAll(Tags)) ||
-					(!bExactMatch && Ability->AbilityTags.HasAny(Tags)))
+#if UE_VERSION_OLDER_THAN(5, 5, 0)
+				const FGameplayTagContainer& AbilityTags = Ability->AbilityTags;
+#else
+				const FGameplayTagContainer& AbilityTags = Ability->GetAssetTags();
+#endif
+				if ((bExactMatch && AbilityTags.HasAll(Tags)) || (!bExactMatch && AbilityTags.HasAny(Tags)))
 				{
 					Abilities.Add(AbilityIntf);
 				}

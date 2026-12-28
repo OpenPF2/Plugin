@@ -38,6 +38,32 @@ void FPF2TagLibrarySpec::Define()
 		TagList.AddTag(FGameplayTag::RequestGameplayTag(TagName));
 	}
 
+	Describe(TEXT("CopyWithTag"), [=, this]
+	{
+		/** Preserve the input container while returning both the existing tag and the requested new tag. */
+		It(TEXT("returns a copy with the new tag and leaves the input unchanged"), [=, this]
+		{
+			const FGameplayTagContainer InputTags(DoomedTag);
+			const FGameplayTagContainer UpdatedTags = UPF2TagLibrary::CopyWithTag(InputTags, Dying4Tag);
+
+			TestTrue("Existing tag is preserved", UpdatedTags.HasTagExact(DoomedTag));
+			TestTrue("Requested tag is included", UpdatedTags.HasTagExact(Dying4Tag));
+			TestEqual("Combined tag count", UpdatedTags.Num(), 2);
+			TestEqual("Original tag count", InputTags.Num(), 1);
+			TestFalse("Input does not contain the new tag", InputTags.HasTagExact(Dying4Tag));
+		});
+
+		/** Including a tag already in the input must leave exactly one entry. */
+		It(TEXT("does not duplicate an existing tag"), [=, this]
+		{
+			const FGameplayTagContainer InputTags(DoomedTag);
+			const FGameplayTagContainer UpdatedTags = UPF2TagLibrary::CopyWithTag(InputTags, DoomedTag);
+
+			TestTrue("Existing tag is preserved", UpdatedTags.HasTagExact(DoomedTag));
+			TestEqual("Unique tag count", UpdatedTags.Num(), 1);
+		});
+	});
+
 	Describe(TEXT("FindChildTag"), [=, this]
 	{
 		Describe(TEXT("when given a tag that is not a parent of any tags in the list"), [=, this]
