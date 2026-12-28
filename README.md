@@ -49,7 +49,12 @@ Unlike other RPG frameworks on the Unreal Marketplace, OpenPF2 is:
 
 ## Compatibility
 
-This plug-in is compatible with Unreal Engine 5.3.
+This plug-in targets Unreal Engine 5.3 through 5.8. Win64 validation uses OpenPF2Playground with UE 5.3.2, 5.4.4,
+5.5.4, 5.6.1, 5.7.4, and 5.8.3. See the [compatibility guide][compatibility] in the `Playground` project for build
+settings, test results, packaging, runtime checks, and known warnings. Playground's offscreen validation uses D3D11
+on UE 5.3.2 and D3D12 on the other listed patches.
+
+[compatibility]: https://github.com/OpenPF2/Playground/blob/f43241628bc90414e8a6145e686b01590382c7cf/Docs/UnrealCompatibility.md
 
 ## Current Status
 

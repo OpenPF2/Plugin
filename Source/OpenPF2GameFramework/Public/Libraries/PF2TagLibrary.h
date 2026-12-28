@@ -1,4 +1,4 @@
-﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2023-2024, Guy Elsmore-Paddock. All Rights Reserved.
+﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2023-2026, Guy Elsmore-Paddock. All Rights Reserved.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -24,6 +24,21 @@ class OPENPF2GAMEFRAMEWORK_API UPF2TagLibrary final : public UBlueprintFunctionL
 	GENERATED_BODY()
 
 public:
+	/**
+	 * Copies the input container and adds the requested tag to the copy if absent.
+	 *
+	 * @param InputTags
+	 *	The tags to copy. This container remains unchanged.
+	 * @param Tag
+	 *	The tag to include in the returned container.
+	 *
+	 * @return
+	 *	A copy of InputTags with Tag included if valid, without adding a duplicate.
+	 */
+	[[nodiscard]] static FGameplayTagContainer CopyWithTag(
+		const FGameplayTagContainer& InputTags,
+		const FGameplayTag& Tag);
+
 	/**
 	 * Locates the tag within the specified tag container that is a child of another tag.
 	 *
