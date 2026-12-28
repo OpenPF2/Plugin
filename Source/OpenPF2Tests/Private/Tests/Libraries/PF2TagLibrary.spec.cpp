@@ -1,4 +1,4 @@
-﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2023-2024, Guy Elsmore-Paddock. All Rights Reserved.
+﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2023-2026, Guy Elsmore-Paddock. All Rights Reserved.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -9,10 +9,10 @@
 
 #include "Utilities/PF2GameplayAbilityUtilities.h"
 
-BEGIN_DEFINE_PF_SPEC(FPF2TagLibrarySpec,
-                     "OpenPF2.Libraries.Tag",
-                     EAutomationTestFlags::ProductFilter | EAutomationTestFlags::ApplicationContextMask)
-END_DEFINE_PF_SPEC(FPF2TagLibrarySpec)
+// Exercise the compact spec macro alongside suites that use BEGIN_DEFINE_PF_SPEC.
+DEFINE_PF_SPEC(FPF2TagLibrarySpec,
+               "OpenPF2.Libraries.Tag",
+               EAutomationTestFlags::ProductFilter | EnhancedAutomationApplicationContextMask)
 
 void FPF2TagLibrarySpec::Define()
 {
