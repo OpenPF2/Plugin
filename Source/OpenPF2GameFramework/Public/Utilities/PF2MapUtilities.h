@@ -1,4 +1,4 @@
-﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2021-2024, Guy Elsmore-Paddock. All Rights Reserved.
+﻿// OpenPF2 Game Framework for Unreal Engine, Copyright 2021-2026, Guy Elsmore-Paddock. All Rights Reserved.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -7,11 +7,33 @@
 
 #include <Containers/Map.h>
 
+#include <Misc/EngineVersionComparison.h>
+
+#include <UObject/UnrealType.h>
+
 /**
  * Various utilities for functional programming with maps and similar structures.
  */
 namespace PF2MapUtilities
 {
+	/**
+	 * Gets the storage index used by FScriptMapHelper to read the current key and value.
+	 *
+	 * @param Iterator
+	 *	A script map iterator positioned on a valid pair.
+	 *
+	 * @return
+	 *	The pair's internal index, which can differ from its position in iteration order after removals.
+	 */
+	FORCEINLINE int32 GetInternalIndex(const FScriptMapHelper::FIterator& Iterator)
+	{
+#if UE_VERSION_OLDER_THAN(5, 4, 0)
+		return *Iterator;
+#else
+		return Iterator.GetInternalIndex();
+#endif
+	}
+
 	/**
 	 * Collapses all of the values of a map to a single value by use of a transformation function.
 	 *
