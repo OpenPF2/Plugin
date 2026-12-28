@@ -23,8 +23,8 @@ UPF2AbilityBoostBase::UPF2AbilityBoostBase()
 
 	this->AbilityTriggers.Add(TriggerData);
 
-	// We don't maintain any local state.
-	this->InstancingPolicy = EGameplayAbilityInstancingPolicy::NonInstanced;
+	// We don't maintain any local state, but UE deprecated NonInstanced because it leads to confusing corner cases.
+	this->InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 
 	const FGameplayTag AbilityBoostTag = PF2GameplayAbilityUtilities::GetTag(FName("GameplayAbility.Type.AbilityBoost"));
 #if UE_VERSION_OLDER_THAN(5, 5, 0)
