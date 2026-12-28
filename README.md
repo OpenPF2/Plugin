@@ -311,4 +311,4 @@ UnrealEditor-Cmd.exe <project.uproject> -run=PF2RenameGameplayTags -VerifyRename
 `-VerifyRenames` rejects active redirects for the selected old names and compares the package
 inventory and recorded tag values with the baseline. Unrelated redirects may stay enabled.
 Use `-NoRedirects` instead for a strict audit of all redirects. Review the report and restore
-the redirects if verification fails. Existing scripts can still use `-run=PF2MigrateGameplayTags`.
+the redirects if verification fails.

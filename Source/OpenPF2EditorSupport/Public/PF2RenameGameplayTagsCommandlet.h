@@ -15,7 +15,7 @@
  * Supply Manifest and Report paths. Resave writes packages. VerifyRenames checks a baseline with the selected redirects disabled.
  */
 UCLASS()
-class UPF2RenameGameplayTagsCommandlet : public UCommandlet
+class UPF2RenameGameplayTagsCommandlet final : public UCommandlet
 {
 	GENERATED_BODY()
 
