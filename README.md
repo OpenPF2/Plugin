@@ -273,10 +273,42 @@ category segment is singular. Declarations and definitions must use the same exp
 2. Update hard-coded names. Review queries using the former `Armor` root manually. Its children now span
    `PF2.Equipped.Armor` and `PF2.Proficiency.Armor`. Keep the shared engine roots `GameplayCue` and
    `TriggerTagCategory` intact.
-3. In UE 5.3, run `-run=PF2MigrateGameplayTags -Resave -Manifest=<files> -Report=<baseline> -RedirectConfig=<plugin-ini>`
+3. In UE 5.3, run `-run=PF2RenameGameplayTags -Resave -Manifest=<files> -Report=<baseline> -RedirectConfig=<plugin-ini>`
    with one absolute package filename per line. Check the report before continuing.
-4. Temporarily disable redirects in project settings and tag lists. In a fresh process use the same manifest
-   and migration map with `-NoRedirects -Baseline=<baseline> -Report=<audit>` in place of `-Resave -Report=<baseline>`.
-   Restore redirects if verification fails or if older assets still need to load. Keep unrelated project redirects.
+4. Temporarily disable only the OpenPF2 redirects from step 1 in project settings and tag lists.
+   Leave unrelated redirects active. In a fresh UE 5.3 process, use the same manifest and plugin INI from step 3:
+   `-run=PF2RenameGameplayTags -VerifyRenames -Manifest=<files> -RedirectConfig=<plugin-ini> -Baseline=<baseline> -Report=<audit>`
+   Restore the OpenPF2 redirects if verification fails or if older assets still need to load.
 
 Author shared assets in UE 5.3 so they remain usable throughout the supported UE 5.3–5.8 range.
+
+### Renaming gameplay tags
+
+Register the new names in C++ or the project tag dictionary. Prepare a separate INI file for
+this batch of renames. Map each old name directly to its final destination, including parent
+tags used in queries. For example, a project might move a custom armor tag to an OpenPF2 tag.
+
+```ini
+[/Script/GameplayTags.GameplayTagsSettings]
++GameplayTagRedirects=(OldTagName="Game.Armor.Heavy",NewTagName="PF2.Equipped.Armor.Heavy")
+```
+
+Back up the assets and list the absolute filenames of the affected packages in a text file,
+one per line. Add the same redirect entries to the project's gameplay tag settings before
+starting Unreal. Run each command in a separate process with absolute paths.
+
+```text
+UnrealEditor-Cmd.exe <project.uproject> -run=PF2RenameGameplayTags -Resave -Manifest=<packages.txt> -RedirectConfig=<renames.ini> -Report=<baseline.json>
+```
+
+After a successful save, remove the batch redirects from the active settings and tag lists.
+Keep the separate INI unchanged for verification.
+
+```text
+UnrealEditor-Cmd.exe <project.uproject> -run=PF2RenameGameplayTags -VerifyRenames -Manifest=<packages.txt> -RedirectConfig=<renames.ini> -Baseline=<baseline.json> -Report=<audit.json>
+```
+
+`-VerifyRenames` rejects active redirects for the selected old names and compares the package
+inventory and recorded tag values with the baseline. Unrelated redirects may stay enabled.
+Use `-NoRedirects` instead for a strict audit of all redirects. Review the report and restore
+the redirects if verification fails.

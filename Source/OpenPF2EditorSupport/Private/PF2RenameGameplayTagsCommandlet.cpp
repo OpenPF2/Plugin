@@ -3,7 +3,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-#include "PF2MigrateGameplayTagsCommandlet.h"
+#include "PF2RenameGameplayTagsCommandlet.h"
 
 #include <Dom/JsonObject.h>
 #include <EdGraph/EdGraphNode.h>
@@ -36,7 +36,7 @@
 
 namespace
 {
-	FString MigratePinText(FString Text, const TMap<FString, FString>& Redirects);
+	FString RenamePinText(FString Text, const TMap<FString, FString>& Redirects);
 
 	/** Collects serialized tag values and potential untyped legacy references from one package. */
 	struct FTagSnapshot
@@ -52,7 +52,7 @@ namespace
 		/** Compare pre-reconstruction pin literals using the names that the migration will persist. */
 		bool bCanonicalizeLiterals = false;
 		/** Rewrite serialized tag literals in Blueprint variable descriptions during the save pass. */
-		bool bMigrateLiterals = false;
+		bool bRenameLiterals = false;
 
 		void ReadProperty(const FProperty* Property, const void* Value, const FString& Path)
 		{
@@ -137,8 +137,8 @@ namespace
 					(Property->GetFName() == TEXT("DefaultValue") || Property->GetFName() == TEXT("CurrentDefaultValue"));
 				if (bVariableDefault && Text.Contains(TEXT("TagName=")))
 				{
-					const FString Canonical = MigratePinText(Text, this->Redirects);
-					if (this->bMigrateLiterals)
+					const FString Canonical = RenamePinText(Text, this->Redirects);
+					if (this->bRenameLiterals)
 					{
 						StringProperty->SetPropertyValue(const_cast<void*>(Value), Canonical);
 						Text = Canonical;
@@ -236,10 +236,10 @@ namespace
 								continue;
 							}
 							const FString Text = this->bCanonicalizeLiterals ?
-								MigratePinText(Pin->DefaultValue, this->Redirects) : Pin->DefaultValue;
+								RenamePinText(Pin->DefaultValue, this->Redirects) : Pin->DefaultValue;
 							this->Values.Add(Object->GetPathName() + TEXT(".Pin.") +
 								FString::FromInt(Pin->Direction) + TEXT(".") + Pin->PinName.ToString(), Text);
-							if (!this->bCanonicalizeLiterals && Text != MigratePinText(Text, this->Redirects))
+							if (!this->bCanonicalizeLiterals && Text != RenamePinText(Text, this->Redirects))
 							{
 								this->LegacyReferences.Add(Object->GetPathName() + TEXT("=") + Text);
 							}
@@ -258,7 +258,7 @@ namespace
 	};
 
 	/** Converts tag pin literals while preserving the rest of their serialized default text. */
-	FString MigratePinText(FString Text, const TMap<FString, FString>& Redirects)
+	FString RenamePinText(FString Text, const TMap<FString, FString>& Redirects)
 	{
 		if (const FString* NewName = Redirects.Find(Text))
 		{
@@ -284,24 +284,36 @@ namespace
 		return Text;
 	}
 
-	bool HasActiveRedirects()
+	bool HasSelectedRedirects(const TArray<FGameplayTagRedirect>& Active, const TSet<FName>* Selected)
+	{
+		for (const FGameplayTagRedirect& Redirect : Active)
+		{
+			if (!Selected || Selected->Contains(Redirect.OldTagName))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool HasActiveRedirects(const TSet<FName>* Selected)
 	{
 #if !UE_VERSION_OLDER_THAN(5, 6, 0)
 		TArray<const FGameplayTagSource*> Sources;
 		UGameplayTagsManager::Get().FindTagSourcesWithType(EGameplayTagSourceType::TagList, Sources);
 		for (const FGameplayTagSource* Source : Sources)
 		{
-			if (Source && Source->SourceTagList && !Source->SourceTagList->GameplayTagRedirects.IsEmpty())
+			if (Source && Source->SourceTagList && HasSelectedRedirects(Source->SourceTagList->GameplayTagRedirects, Selected))
 			{
 				return true;
 			}
 		}
 #endif
-		return !GetDefault<UGameplayTagsSettings>()->GameplayTagRedirects.IsEmpty();
+		return HasSelectedRedirects(GetDefault<UGameplayTagsSettings>()->GameplayTagRedirects, Selected);
 	}
 }
 
-UPF2MigrateGameplayTagsCommandlet::UPF2MigrateGameplayTagsCommandlet()
+UPF2RenameGameplayTagsCommandlet::UPF2RenameGameplayTagsCommandlet()
 {
 	this->IsClient = false;
 	this->IsServer = false;
@@ -309,7 +321,7 @@ UPF2MigrateGameplayTagsCommandlet::UPF2MigrateGameplayTagsCommandlet()
 	this->LogToConsole = true;
 }
 
-int32 UPF2MigrateGameplayTagsCommandlet::Main(const FString& Params)
+int32 UPF2RenameGameplayTagsCommandlet::Main(const FString& Params)
 {
 	FString ManifestPath, ReportPath, BaselinePath, RedirectConfig;
 	FParse::Value(*Params, TEXT("Manifest="), ManifestPath);
@@ -318,39 +330,76 @@ int32 UPF2MigrateGameplayTagsCommandlet::Main(const FString& Params)
 	FParse::Value(*Params, TEXT("RedirectConfig="), RedirectConfig);
 	const bool bResave = FParse::Param(*Params, TEXT("Resave"));
 	const bool bNoRedirects = FParse::Param(*Params, TEXT("NoRedirects"));
-	TArray<FString> Filenames;
-	if (!FFileHelper::LoadFileToStringArray(Filenames, *ManifestPath) || ReportPath.IsEmpty())
+	const bool bVerify = FParse::Param(*Params, TEXT("VerifyRenames"));
+	if ((bResave && (bNoRedirects || bVerify || !BaselinePath.IsEmpty())) ||
+		(bVerify && BaselinePath.IsEmpty()))
 	{
-		UE_LOG(LogTemp, Error, TEXT("Manifest and Report are required."));
+		UE_LOG(LogTemp, Error, TEXT("Run Resave separately. VerifyRenames requires a Baseline."));
 		return 1;
 	}
-	if (bNoRedirects && HasActiveRedirects())
+	TArray<FString> Filenames;
+	if (ManifestPath.IsEmpty() || ReportPath.IsEmpty() ||
+		!FFileHelper::LoadFileToStringArray(Filenames, *ManifestPath) || Filenames.IsEmpty())
 	{
-		UE_LOG(LogTemp, Error, TEXT("Redirect-free audit found active gameplay tag redirects."));
+		UE_LOG(LogTemp, Error, TEXT("A nonempty Manifest and a Report path are required."));
 		return 1;
 	}
 	FTagSnapshot Snapshot;
+	TSet<FName> Selected;
 	FConfigFile RedirectFile;
 	TArray<FString> Entries;
-	RedirectFile.Combine(RedirectConfig);
-	RedirectFile.GetArray(TEXT("/Script/GameplayTags.GameplayTagsSettings"), TEXT("GameplayTagRedirects"), Entries);
+	if (!RedirectConfig.IsEmpty())
+	{
+		RedirectFile.Combine(RedirectConfig);
+		RedirectFile.GetArray(TEXT("/Script/GameplayTags.GameplayTagsSettings"), TEXT("GameplayTagRedirects"), Entries);
+	}
+	if (Entries.IsEmpty() && (bResave || bVerify || !RedirectConfig.IsEmpty()))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Supply a RedirectConfig containing gameplay tag redirects."));
+		return 1;
+	}
 	for (const FString& Entry : Entries)
 	{
 		FString OldName, NewName;
 		FParse::Value(*Entry, TEXT("OldTagName="), OldName);
 		FParse::Value(*Entry, TEXT("NewTagName="), NewName);
-		if (!OldName.IsEmpty() && !NewName.IsEmpty())
+		const FName Source(*OldName);
+		const FName Target(*NewName);
+		if (Source.IsNone() || Target.IsNone() || Source == Target || Selected.Contains(Source) ||
+			!FGameplayTag::RequestGameplayTag(Target, false).IsValid())
 		{
-			Snapshot.Redirects.Add(OldName, NewName);
+			UE_LOG(LogTemp, Error, TEXT("Invalid rename, duplicate source or unregistered target in %s"), *Entry);
+			return 1;
 		}
+		Selected.Add(Source);
+		Snapshot.Redirects.Add(OldName, NewName);
+	}
+	for (const TPair<FString, FString>& Rename : Snapshot.Redirects)
+	{
+		if (Selected.Contains(FName(*Rename.Value)))
+		{
+			UE_LOG(LogTemp, Error, TEXT("Map %s directly to its final destination."), *Rename.Key);
+			return 1;
+		}
+	}
+	if ((bNoRedirects || bVerify) && HasActiveRedirects(bNoRedirects ? nullptr : &Selected))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Audit found active gameplay tag redirects. Disable them and restart."));
+		return 1;
+	}
+	TSet<FString> ManifestPackages;
+	for (const FString& Filename : Filenames)
+	{
+		FString Package;
+		if (!FPackageName::TryConvertFilenameToLongPackageName(Filename, Package) || ManifestPackages.Contains(Package))
+		{
+			UE_LOG(LogTemp, Error, TEXT("Invalid or duplicate package %s"), *Filename);
+			return 1;
+		}
+		ManifestPackages.Add(Package);
 	}
 	if (bResave)
 	{
-		if (Snapshot.Redirects.IsEmpty())
-		{
-			UE_LOG(LogTemp, Error, TEXT("Resave requires a nonempty RedirectConfig migration map."));
-			return 1;
-		}
 		for (const TPair<FString, FString>& Redirect : Snapshot.Redirects)
 		{
 			const FString Literal = TEXT("(TagName=\"") + Redirect.Key + TEXT("\")");
@@ -398,7 +447,7 @@ int32 UPF2MigrateGameplayTagsCommandlet::Main(const FString& Params)
 		{
 			FTagSnapshot LiteralMigration;
 			LiteralMigration.Redirects = Snapshot.Redirects;
-			LiteralMigration.bMigrateLiterals = true;
+			LiteralMigration.bRenameLiterals = true;
 			LiteralMigration.ReadObjects(Objects);
 			for (UObject* Object : Objects)
 			{
@@ -409,7 +458,7 @@ int32 UPF2MigrateGameplayTagsCommandlet::Main(const FString& Params)
 						if (Pin != nullptr && Pin->PinType.PinSubCategoryObject.IsValid() &&
 							Pin->PinType.PinSubCategoryObject->GetName().StartsWith(TEXT("GameplayTag")))
 						{
-							Pin->DefaultValue = MigratePinText(Pin->DefaultValue, Snapshot.Redirects);
+							Pin->DefaultValue = RenamePinText(Pin->DefaultValue, Snapshot.Redirects);
 						}
 					}
 				}
@@ -501,6 +550,14 @@ int32 UPF2MigrateGameplayTagsCommandlet::Main(const FString& Params)
 		}
 		else
 		{
+			for (const TSharedPtr<FJsonValue>& Package : Baseline->GetArrayField(TEXT("Packages")))
+			{
+				if (!ManifestPackages.Remove(Package->AsString()))
+				{
+					UE_LOG(LogTemp, Error, TEXT("Unexpected baseline package %s"), *Package->AsString());
+					++Failures;
+				}
+			}
 			TMap<FString, TSharedPtr<FJsonValue>> Expected;
 			for (const auto& Value : Baseline->GetObjectField(TEXT("Values"))->Values)
 			{
@@ -541,20 +598,28 @@ int32 UPF2MigrateGameplayTagsCommandlet::Main(const FString& Params)
 	{
 		return 1;
 	}
-	UE_LOG(LogTemp, Display, TEXT("Tag migration: %d packages, %d Blueprints, %d saved, %d failures."),
+	UE_LOG(LogTemp, Display, TEXT("Gameplay tag rename: %d packages, %d Blueprints, %d saved, %d failures."),
 		Packages.Num(), Blueprints, Saved, Failures);
 	return Failures == 0 ? 0 : 1;
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPF2MigrationTest, "OpenPF2.Editor.GameplayTagMigration",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPF2RenameTest, "OpenPF2.Editor.GameplayTagRename",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FPF2MigrationTest::RunTest(const FString& Parameters)
+bool FPF2RenameTest::RunTest(const FString& Parameters)
 {
+	FGameplayTagRedirect Other;
+	Other.OldTagName = TEXT("Game.Other");
+	const TSet<FName> Selected = {FName(TEXT("Game.Old"))};
+	TestFalse(TEXT("Unrelated redirects remain available"), HasSelectedRedirects({Other}, &Selected));
+	TestTrue(TEXT("Strict mode checks all redirects"), HasSelectedRedirects({Other}, nullptr));
+	Other.OldTagName = TEXT("Game.Old");
+	TestTrue(TEXT("Selected redirects block verification"), HasSelectedRedirects({Other}, &Selected));
+
 	const TMap<FString, FString> Redirects = {{TEXT("Skill.Acrobatics"), TEXT("PF2.Proficiency.Skill.Acrobatics")}};
 	TestEqual(TEXT("Preserve unrelated lookup keys"),
-		MigratePinText(TEXT("(TagName=\"Skill.Acrobatics\",LookupKey=\"Skill.Acrobatics\")"), Redirects),
+		RenamePinText(TEXT("(TagName=\"Skill.Acrobatics\",LookupKey=\"Skill.Acrobatics\")"), Redirects),
 		FString(TEXT("(TagName=\"PF2.Proficiency.Skill.Acrobatics\",LookupKey=\"Skill.Acrobatics\")")));
 
 	const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(TEXT("PF2.Equipped.Armor"));
